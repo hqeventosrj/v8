@@ -44,7 +44,7 @@ export default function HomePage() {
 
       {/* Scrollable content */}
       <main className={`relative z-10 ${isPlayerVisible ? "pb-44" : "pb-24"}`}>
-        <AppHeader />
+        <AppHeader onOpenPro={() => setProModalOpen(true)} />
 
         {activeTab === "home" && (
           <>

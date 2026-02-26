@@ -22,6 +22,7 @@ import {
   XCircle,
   ShoppingBag,
   Sparkles,
+  Clock,
 } from "lucide-react"
 import { ProModal } from "@/components/pro-modal"
 import { analyzeLabel } from "@/lib/gemini"
@@ -50,7 +51,8 @@ interface ScanResult {
   score: number
   found: { code: string; name: string; risk: "alto" | "medio" | "baixo" }[]
   safe: string[]
-  shopRecommendation?: { name: string; reason: string }
+  analysis?: string
+  shopRecommendation?: { name: string; reason: string } | null
 }
 
 const harmfulAdditives: HarmfulAdditive[] = [
@@ -752,6 +754,196 @@ function ScanResultCard({
   )
 }
 
+// ── Timer de Jejum Intermitente ──
+function FastingTimer() {
+  const [fasting, setFasting] = useState(false)
+  const [startTime, setStartTime] = useState<number | null>(null)
+  const [elapsed, setElapsed] = useState(0)
+  const FAST_GOAL = 16 * 60 * 60 // 16h em segundos
+
+  useEffect(() => {
+    const saved = typeof window !== "undefined" ? localStorage.getItem("neuron-fast-start") : null
+    if (saved) {
+      setStartTime(Number(saved))
+      setFasting(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!fasting || !startTime) return
+    const tick = () => setElapsed(Math.floor((Date.now() - startTime) / 1000))
+    tick()
+    const id = setInterval(tick, 1000)
+    return () => clearInterval(id)
+  }, [fasting, startTime])
+
+  const toggleFast = () => {
+    if (fasting) {
+      setFasting(false)
+      setStartTime(null)
+      setElapsed(0)
+      localStorage.removeItem("neuron-fast-start")
+    } else {
+      const now = Date.now()
+      setStartTime(now)
+      setFasting(true)
+      localStorage.setItem("neuron-fast-start", String(now))
+    }
+  }
+
+  const pct = Math.min((elapsed / FAST_GOAL) * 100, 100)
+  const hrs = Math.floor(elapsed / 3600)
+  const mins = Math.floor((elapsed % 3600) / 60)
+  const secs = elapsed % 60
+  const pad = (n: number) => String(n).padStart(2, "0")
+
+  return (
+    <div className="rounded-2xl border border-border/40 bg-card/80 p-4 mb-5">
+      <div className="flex items-center gap-2 mb-3">
+        <Clock className="w-4 h-4 text-[#34D399]" />
+        <h3 className="text-sm font-semibold text-foreground">Jejum Intermitente</h3>
+        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#34D399]/15 text-[#34D399]">16:8</span>
+      </div>
+      {/* Circular progress */}
+      <div className="flex items-center gap-4">
+        <div className="relative w-24 h-24 shrink-0">
+          <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
+            <circle cx="50" cy="50" r="42" fill="none" stroke="currentColor" className="text-secondary" strokeWidth="6" />
+            <circle
+              cx="50" cy="50" r="42" fill="none"
+              stroke={pct >= 100 ? "#34D399" : "#00D4FF"}
+              strokeWidth="6" strokeLinecap="round"
+              strokeDasharray={`${2 * Math.PI * 42}`}
+              strokeDashoffset={`${2 * Math.PI * 42 * (1 - pct / 100)}`}
+              className="transition-all duration-1000"
+            />
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-lg font-bold font-mono text-foreground">{pad(hrs)}:{pad(mins)}</span>
+            <span className="text-[9px] text-muted-foreground font-mono">{pad(secs)}s</span>
+          </div>
+        </div>
+        <div className="flex-1">
+          <p className="text-[11px] text-muted-foreground leading-relaxed mb-2">
+            {fasting
+              ? pct >= 100
+                ? "Meta de 16h atingida! Autofagia em andamento."
+                : `${Math.floor(FAST_GOAL / 3600 - hrs)}h ${60 - mins}min restantes para a meta.`
+              : "Inicie o timer ao comecar seu periodo de jejum."}
+          </p>
+          <div className="w-full h-1.5 rounded-full bg-secondary mb-3 overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-1000"
+              style={{ width: `${pct}%`, background: pct >= 100 ? "#34D399" : "#00D4FF" }}
+            />
+          </div>
+          <button
+            onClick={toggleFast}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-[0.97] ${
+              fasting
+                ? "bg-destructive/15 text-destructive border border-destructive/30"
+                : "bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/30"
+            }`}
+          >
+            {fasting ? <><X className="w-3 h-3" /> Encerrar Jejum</> : <><Zap className="w-3 h-3" /> Iniciar Jejum</>}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Grafico de Ritmo Circadiano ──
+function CircadianChart() {
+  const [now, setNow] = useState(new Date())
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 60000)
+    return () => clearInterval(id)
+  }, [])
+
+  const hour = now.getHours() + now.getMinutes() / 60
+
+  // Pontos da curva circadiana (energia relativa 0-1)
+  const points = [
+    { h: 0, e: 0.15 }, { h: 2, e: 0.08 }, { h: 4, e: 0.05 }, { h: 5, e: 0.1 },
+    { h: 6, e: 0.25 }, { h: 7, e: 0.45 }, { h: 8, e: 0.65 }, { h: 9, e: 0.82 },
+    { h: 10, e: 0.95 }, { h: 11, e: 0.98 }, { h: 12, e: 0.88 }, { h: 13, e: 0.7 },
+    { h: 14, e: 0.6 }, { h: 15, e: 0.72 }, { h: 16, e: 0.85 }, { h: 17, e: 0.82 },
+    { h: 18, e: 0.7 }, { h: 19, e: 0.55 }, { h: 20, e: 0.4 }, { h: 21, e: 0.3 },
+    { h: 22, e: 0.2 }, { h: 23, e: 0.15 }, { h: 24, e: 0.15 },
+  ]
+
+  const W = 300, H = 100, padY = 10
+  const toX = (h: number) => (h / 24) * W
+  const toY = (e: number) => H - padY - e * (H - padY * 2)
+
+  const pathD = points.map((p, i) => `${i === 0 ? "M" : "L"}${toX(p.h).toFixed(1)},${toY(p.e).toFixed(1)}`).join(" ")
+  const areaD = pathD + ` L${W},${H} L0,${H} Z`
+  const nowX = toX(hour)
+  // Interpolar energia atual
+  const lo = points.filter(p => p.h <= hour).pop() || points[0]
+  const hi = points.find(p => p.h > hour) || points[points.length - 1]
+  const t = hi.h === lo.h ? 0 : (hour - lo.h) / (hi.h - lo.h)
+  const nowE = lo.e + t * (hi.e - lo.e)
+  const nowY = toY(nowE)
+
+  const getPhase = () => {
+    if (hour < 6) return { label: "Sono Profundo", color: "#A78BFA", tip: "Melatonina em pico. Mantenha o quarto escuro." }
+    if (hour < 9) return { label: "Despertar", color: "#F59E0B", tip: "Luz solar nos olhos + agua gelada no rosto." }
+    if (hour < 12) return { label: "Pico Cognitivo", color: "#00D4FF", tip: "Hora ideal para deep work e decisoes complexas." }
+    if (hour < 14) return { label: "Dip Pos-Almoco", color: "#F59E0B", tip: "Evite carboidratos pesados. Faca uma caminhada." }
+    if (hour < 17) return { label: "Segundo Pico", color: "#34D399", tip: "Bom para reunioes, exercicio e criatividade." }
+    if (hour < 21) return { label: "Desaceleracao", color: "#F59E0B", tip: "Reduza telas. Inicie protocolo de sono." }
+    return { label: "Modo Noturno", color: "#A78BFA", tip: "Blue blockers + ambiente escuro. Melatonina natural." }
+  }
+  const phase = getPhase()
+
+  return (
+    <div className="rounded-2xl border border-border/40 bg-card/80 p-4 mb-5">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Moon className="w-4 h-4 text-[#A78BFA]" />
+          <h3 className="text-sm font-semibold text-foreground">Ritmo Circadiano</h3>
+        </div>
+        <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg" style={{ background: `${phase.color}15` }}>
+          <div className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: phase.color }} />
+          <span className="text-[10px] font-bold" style={{ color: phase.color }}>{phase.label}</span>
+        </div>
+      </div>
+      {/* SVG Chart */}
+      <div className="w-full overflow-hidden rounded-xl bg-secondary/30 p-2">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" preserveAspectRatio="xMidYMid meet">
+          {/* Hora labels */}
+          {[0, 6, 12, 18, 24].map(h => (
+            <text key={h} x={toX(h)} y={H - 1} textAnchor="middle" className="fill-muted-foreground" style={{ fontSize: 8 }}>
+              {h === 24 ? "0h" : `${h}h`}
+            </text>
+          ))}
+          {/* Area fill */}
+          <path d={areaD} fill="url(#circGrad)" opacity="0.2" />
+          {/* Line */}
+          <path d={pathD} fill="none" stroke="#00D4FF" strokeWidth="1.5" strokeLinecap="round" />
+          {/* Now marker */}
+          <line x1={nowX} y1={padY} x2={nowX} y2={H - padY} stroke={phase.color} strokeWidth="0.7" strokeDasharray="3 2" opacity="0.5" />
+          <circle cx={nowX} cy={nowY} r="4" fill={phase.color} stroke="var(--background)" strokeWidth="1.5" />
+          <circle cx={nowX} cy={nowY} r="6" fill="none" stroke={phase.color} strokeWidth="0.5" opacity="0.4" />
+          <defs>
+            <linearGradient id="circGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#00D4FF" />
+              <stop offset="100%" stopColor="transparent" />
+            </linearGradient>
+          </defs>
+        </svg>
+      </div>
+      {/* Tip */}
+      <div className="flex items-start gap-2 mt-3 px-2 py-2 rounded-lg" style={{ background: `${phase.color}08` }}>
+        <Sparkles className="w-3.5 h-3.5 shrink-0 mt-0.5" style={{ color: phase.color }} />
+        <p className="text-[11px] text-muted-foreground leading-relaxed">{phase.tip}</p>
+      </div>
+    </div>
+  )
+}
+
 export function BiohackerTracker({ onNavigateToShop }: { onNavigateToShop?: () => void }) {
   const [scannerOpen, setScannerOpen] = useState(false)
   const [scanResult, setScanResult] = useState<ScanResult | null>(null)
@@ -849,6 +1041,12 @@ export function BiohackerTracker({ onNavigateToShop }: { onNavigateToShop?: () =
           }}
         />
       )}
+
+      {/* Timer de Jejum Intermitente */}
+      <FastingTimer />
+
+      {/* Grafico de Ritmo Circadiano */}
+      <CircadianChart />
 
       {/* Section Toggle */}
       <div className="flex gap-2 mb-5">

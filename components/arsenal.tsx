@@ -251,14 +251,6 @@ export function Arsenal({ initialTab = "kits" }: ArsenalProps) {
             Arsenal Neural
           </h2>
         </div>
-        <button
-          onClick={() => setProModalOpen(true)}
-          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/5 transition-all active:scale-[0.97] hover:bg-[#F59E0B]/10"
-        >
-          <Clock className="w-3 h-3 text-[#F59E0B]" />
-          <span className="text-[10px] font-bold text-[#F59E0B]">8 dias</span>
-          <Crown className="w-3 h-3 text-[#F59E0B]" />
-        </button>
       </div>
       <p className="text-xs text-muted-foreground mb-4 ml-[42px]">
         Produtos selecionados para potencializar seu metodo.

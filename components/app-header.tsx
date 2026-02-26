@@ -4,7 +4,11 @@ import { useState, useEffect } from "react"
 import { Zap, Bell } from "lucide-react"
 import { NotificationsPanel } from "@/components/notifications-panel"
 
-export function AppHeader() {
+interface AppHeaderProps {
+  onOpenPro?: () => void
+}
+
+export function AppHeader({ onOpenPro }: AppHeaderProps) {
   const [daysLeft, setDaysLeft] = useState(8)
   const [greeting, setGreeting] = useState("")
   const [notificationsOpen, setNotificationsOpen] = useState(false)
@@ -29,12 +33,15 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 neon-border border">
+        <button
+          onClick={onOpenPro}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary/10 neon-border border transition-all active:scale-[0.97]"
+        >
           <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
           <span className="text-xs font-medium text-primary">
-            {daysLeft} dias grátis
+            {daysLeft} dias
           </span>
-        </div>
+        </button>
         <div className="relative group">
           <button
             onClick={() => setNotificationsOpen(!notificationsOpen)}
