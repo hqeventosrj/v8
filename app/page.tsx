@@ -16,9 +16,20 @@ import { useAudioPlayer } from "@/lib/audio-context"
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<Tab>("home")
+  const [arsenalSubTab, setArsenalSubTab] = useState<"kits" | "digital" | "drop">("kits")
   const [proModalOpen, setProModalOpen] = useState(false)
   const { currentTrack } = useAudioPlayer()
   const isPlayerVisible = !!currentTrack
+
+  const handleNavigateToTab = (tab: string) => {
+    if (tab.startsWith("arsenal:")) {
+      const sub = tab.split(":")[1] as "kits" | "digital" | "drop"
+      setArsenalSubTab(sub)
+      setActiveTab("arsenal")
+    } else {
+      setActiveTab(tab as Tab)
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-background max-w-md mx-auto relative">
@@ -39,9 +50,9 @@ export default function HomePage() {
           <>
             <PromoBanner
               onOpenPro={() => setProModalOpen(true)}
-              onNavigateToTab={(tab) => setActiveTab(tab as Tab)}
+              onNavigateToTab={handleNavigateToTab}
             />
-            <HomeDashboard onNavigateToTab={(tab) => setActiveTab(tab as Tab)} />
+            <HomeDashboard onNavigateToTab={handleNavigateToTab} />
             <NeuralPlaylists />
           </>
         )}
@@ -54,7 +65,7 @@ export default function HomePage() {
           <BiohackerTracker onNavigateToShop={() => setActiveTab("arsenal")} />
         )}
 
-        {activeTab === "arsenal" && <Arsenal />}
+        {activeTab === "arsenal" && <Arsenal initialTab={arsenalSubTab} />}
       </main>
 
       {/* Brain Dump FAB */}

@@ -18,11 +18,11 @@ import {
 } from "lucide-react"
 import { ProModal } from "@/components/pro-modal"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
+  Accordion,
+  AccordionItem,
+  AccordionTrigger,
+  AccordionContent,
+} from "@/components/ui/accordion"
 
 const STORAGE_KEY = "neural-braindump-notes"
 const FREE_CHAR_LIMIT = 500
@@ -86,7 +86,7 @@ export function BrainDump() {
   const [proModalOpen, setProModalOpen] = useState(false)
   const [analyzePhase, setAnalyzePhase] = useState<AnalyzePhase>("idle")
   const [loadingMsg, setLoadingMsg] = useState(loadingMessages[0])
-  const [selectedNote, setSelectedNote] = useState<SavedNote | null>(null)
+
 
   useEffect(() => {
     setNotes(loadNotes())
@@ -285,7 +285,7 @@ export function BrainDump() {
         </div>
       )}
 
-      {/* Entradas Recentes */}
+      {/* Entradas Recentes - Accordion */}
       {notes.length > 0 && (
         <div className="mb-6">
           <div className="flex items-center justify-between mb-2.5">
@@ -313,38 +313,47 @@ export function BrainDump() {
             )}
           </div>
 
-          <div className="space-y-2 max-h-72 overflow-y-auto">
-            {(showHistory ? notes : notes.slice(0, 3)).map((note) => (
-              <div
-                key={note.id}
-                className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-card/60 border border-border/30 cursor-pointer hover:border-primary/20 transition-colors"
-                onClick={() => setSelectedNote(note)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => { if (e.key === "Enter") setSelectedNote(note) }}
-                aria-label={`Abrir nota de ${note.savedAt}`}
-              >
-                <div className="w-1 h-full min-h-[2rem] rounded-full bg-primary/30 shrink-0" />
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-foreground line-clamp-3 leading-relaxed">
-                    {note.text}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-1 font-mono">
-                    {note.savedAt}
-                  </p>
-                </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    handleDeleteNote(note.id)
-                  }}
-                  className="shrink-0 flex items-center justify-center w-6 h-6 rounded-md bg-secondary/60 text-muted-foreground hover:text-destructive transition-colors"
-                  aria-label={`Excluir nota de ${note.savedAt}`}
-                >
-                  <Trash2 className="w-3 h-3" />
-                </button>
-              </div>
-            ))}
+          <div className="max-h-96 overflow-y-auto rounded-xl border border-border/30 bg-card/60">
+            <Accordion type="single" collapsible className="w-full">
+              {(showHistory ? notes : notes.slice(0, 3)).map((note) => (
+                <AccordionItem key={note.id} value={note.id} className="border-border/20">
+                  <div className="flex items-center pr-2">
+                    <AccordionTrigger className="flex-1 px-3 py-2.5 hover:no-underline">
+                      <div className="flex flex-col items-start gap-0.5">
+                        <p className="text-xs text-foreground line-clamp-1 leading-relaxed text-left">
+                          {note.text}
+                        </p>
+                        <span className="text-[10px] text-muted-foreground/60 font-mono">
+                          {note.savedAt}
+                        </span>
+                      </div>
+                    </AccordionTrigger>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        handleDeleteNote(note.id)
+                      }}
+                      className="shrink-0 flex items-center justify-center w-5 h-5 rounded bg-secondary/60 text-muted-foreground hover:text-destructive transition-colors"
+                      aria-label={`Excluir nota de ${note.savedAt}`}
+                    >
+                      <Trash2 className="w-2.5 h-2.5" />
+                    </button>
+                  </div>
+                  <AccordionContent className="px-3 pb-3">
+                    <div className="rounded-lg bg-secondary/40 p-3">
+                      <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                        {note.text}
+                      </p>
+                      <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/20">
+                        <span className="text-[10px] text-muted-foreground font-mono">
+                          {note.text.length} caracteres
+                        </span>
+                      </div>
+                    </div>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
           </div>
         </div>
       )}
@@ -467,39 +476,7 @@ export function BrainDump() {
         </div>
       </div>
 
-      {/* Modal de leitura completa da nota */}
-      <Dialog open={!!selectedNote} onOpenChange={(open) => { if (!open) setSelectedNote(null) }}>
-        <DialogContent className="max-w-md mx-4 max-h-[80vh] overflow-hidden flex flex-col">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-sm">
-              <FileText className="w-4 h-4 text-primary" />
-              Nota - {selectedNote?.savedAt}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="overflow-y-auto flex-1 pr-1">
-            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-              {selectedNote?.text}
-            </p>
-          </div>
-          <div className="flex items-center justify-between pt-3 border-t border-border/30">
-            <span className="text-[10px] text-muted-foreground font-mono">
-              {selectedNote?.text.length} caracteres
-            </span>
-            <button
-              onClick={() => {
-                if (selectedNote) {
-                  handleDeleteNote(selectedNote.id)
-                  setSelectedNote(null)
-                }
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-destructive/10 text-destructive text-xs font-medium hover:bg-destructive/20 transition-colors"
-            >
-              <Trash2 className="w-3 h-3" />
-              Excluir
-            </button>
-          </div>
-        </DialogContent>
-      </Dialog>
+
 
       <ProModal open={proModalOpen} onClose={() => setProModalOpen(false)} />
     </section>

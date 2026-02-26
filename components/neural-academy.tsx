@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useMemo } from "react"
+import { useState, useMemo, useEffect } from "react"
 import { GraduationCap, Play, Clock, X, Lock, Crown, BookOpen, ChevronRight, ArrowLeft, Headphones } from "lucide-react"
 import {
   videoLinks,
@@ -14,6 +14,7 @@ import {
 import { ProModal } from "@/components/pro-modal"
 import { BiohackerLibrary } from "@/components/biohacker-library"
 import { GuidedMeditations } from "@/components/guided-meditations"
+import { useAudioPlayer } from "@/lib/audio-context"
 
 /**
  * Returns a Set of video IDs that are the first in their category (free to watch).
@@ -38,11 +39,22 @@ function VideoModal({
   video: VideoLink
   onClose: () => void
 }) {
+  const { pause: pauseAudio, isPlaying: isAudioPlaying } = useAudioPlayer()
+
   const embedUrl = isYouTubeUrl(video.url)
     ? getYouTubeEmbedUrl(video.url)
     : isGoogleDriveUrl(video.url)
       ? getGoogleDrivePreviewUrl(video.url)
       : null
+
+  // Pausar audio global quando o video abre
+  useEffect(() => {
+    if (isAudioPlaying) {
+      pauseAudio()
+    }
+    // Apenas na montagem do modal
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (!embedUrl) return null
 
@@ -66,14 +78,13 @@ function VideoModal({
             src={embedUrl}
             title={video.title}
             className="absolute inset-0 w-full h-full"
+            style={{ pointerEvents: "auto" }}
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
           />
-          {/* Tarja preta no topo - esconde titulo/logo do YouTube para evitar fuga */}
+          {/* Tarja preta no topo - esconde titulo/logo do YouTube */}
           <div
-            className="absolute top-0 inset-x-0 h-10 bg-background z-10"
-            onClick={(e) => e.stopPropagation()}
-            onContextMenu={(e) => e.preventDefault()}
+            className="absolute top-0 inset-x-0 h-10 bg-background z-10 pointer-events-none"
             aria-hidden="true"
           />
         </div>

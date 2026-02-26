@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import Image from "next/image"
 import { ProModal } from "@/components/pro-modal"
 import {
@@ -226,10 +226,18 @@ function StockBadge({ stock }: { stock?: number }) {
   )
 }
 
-export function Arsenal() {
+interface ArsenalProps {
+  initialTab?: "kits" | "digital" | "drop"
+}
+
+export function Arsenal({ initialTab = "kits" }: ArsenalProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<"kits" | "digital" | "drop">("kits")
+  const [activeTab, setActiveTab] = useState<"kits" | "digital" | "drop">(initialTab)
   const [proModalOpen, setProModalOpen] = useState(false)
+
+  useEffect(() => {
+    setActiveTab(initialTab)
+  }, [initialTab])
 
   return (
     <section className="px-5 pt-2 pb-32 relative">
@@ -243,22 +251,20 @@ export function Arsenal() {
             Arsenal Neural
           </h2>
         </div>
+        <button
+          onClick={() => setProModalOpen(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/5 transition-all active:scale-[0.97] hover:bg-[#F59E0B]/10"
+        >
+          <Clock className="w-3 h-3 text-[#F59E0B]" />
+          <span className="text-[10px] font-bold text-[#F59E0B]">8 dias</span>
+          <Crown className="w-3 h-3 text-[#F59E0B]" />
+        </button>
       </div>
       <p className="text-xs text-muted-foreground mb-4 ml-[42px]">
         Produtos selecionados para potencializar seu metodo.
       </p>
 
-      {/* Trial pill CTA */}
-      <button
-        onClick={() => setProModalOpen(true)}
-        className="flex items-center justify-center gap-2 w-full mb-5 py-2.5 px-4 rounded-full border border-[#F59E0B]/30 bg-[#F59E0B]/5 transition-all active:scale-[0.98] hover:bg-[#F59E0B]/10"
-      >
-        <div className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse shrink-0" />
-        <span className="text-xs font-bold text-[#F59E0B]">8 dias restantes</span>
-        <span className="text-[10px] text-muted-foreground mx-1">{"•"}</span>
-        <span className="text-xs font-bold text-foreground">ATIVAR ACESSO TOTAL</span>
-        <Crown className="w-3.5 h-3.5 text-[#F59E0B] shrink-0" />
-      </button>
+
 
       {/* Tabs */}
       <div className="flex gap-2 mb-5 overflow-x-auto scrollbar-none pb-1">
